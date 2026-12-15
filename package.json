@@ -1,0 +1,15 @@
+{
+  "name": "genlayer-sla-escrow",
+  "version": "1.0.0",
+  "description": "On-Chain API SLA & Uptime Escrow Intelligent Contract primitive for GenLayer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "python -m unittest discover -s tests -v",
+    "studio:verify": "node scripts/deploy_and_verify.mjs"
+  },
+  "dependencies": {
+    "genlayer-js": "2.0.0-rc.3"
+  },
+  "license": "MIT"
+}
