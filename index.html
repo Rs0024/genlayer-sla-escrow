@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SLAEscrow — AI-Verified Service Level Escrow on GenLayer</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #121a2f;
+      --surface-2: #18233f;
+      --border: #27345a;
+      --text: #e8eefc;
+      --muted: #94a3c8;
+      --cyan: #22d3ee;
+      --indigo: #6366f1;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #162144 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .container { max-width: 1120px; margin: 0 auto; padding: 24px 20px 60px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--border); margin-bottom: 24px;
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .logo-badge {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--cyan), var(--indigo));
+      display: grid; place-items: center; font-weight: 800; color: #07101f; font-size: 18px;
+      box-shadow: 0 8px 24px rgba(34, 211, 238, 0.22);
+    }
+    h1 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
+    .subtitle { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+    .wallet-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    select, input, textarea {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 9px 12px; font-size: 13px; width: 100%;
+      font-family: inherit;
+    }
+    select:focus, input:focus, textarea:focus { outline: none; border-color: var(--cyan); }
+    button {
+      background: linear-gradient(135deg, var(--cyan), var(--indigo));
+      color: #06101f; border: none; border-radius: 8px; padding: 10px 16px;
+      font-weight: 700; font-size: 13px; cursor: pointer; transition: opacity .15s;
+    }
+    button:hover { opacity: 0.92; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.secondary {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
+      border-radius: 999px; font-size: 12px; background: var(--surface-2);
+      border: 1px solid var(--border); color: var(--muted);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); }
+    .dot.ok { background: var(--green); }
+    .grid-stats {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px; margin-bottom: 22px;
+    }
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
+    }
+    .stat-label { font-size: 12px; color: var(--muted); }
+    .stat-val { font-size: 22px; font-weight: 700; margin-top: 4px; color: var(--cyan); }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px; margin-bottom: 20px;
+    }
+    .card h2 { margin: 0 0 14px; font-size: 16px; display: flex; align-items: center; justify-content: space-between; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .tab {
+      background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 8px; font-weight: 600; font-size: 13px;
+    }
+    .tab.active {
+      background: rgba(34, 211, 238, 0.14); color: var(--cyan); border-color: var(--cyan);
+    }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+    .field.full { grid-column: 1 / -1; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    pre {
+      background: #070b17; border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px; overflow-x: auto; font-size: 12px; color: #cbd5f5; margin: 12px 0 0;
+    }
+    .tx-box {
+      border-left: 3px solid var(--cyan); background: rgba(34, 211, 238, 0.06);
+      padding: 12px 14px; border-radius: 8px; margin-top: 14px; font-size: 13px;
+    }
+    .tx-box.err { border-left-color: var(--red); background: rgba(239, 68, 68, 0.08); }
+    .tx-box.ok { border-left-color: var(--green); background: rgba(16, 185, 129, 0.08); }
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo-badge">SLA</div>
+        <div>
+          <h1>SLAEscrow</h1>
+          <p class="subtitle">AI-Verified Service Level Agreements &amp; Automated Escrow on GenLayer</p>
+        </div>
+      </div>
+      <div class="wallet-bar">
+        <select id="networkSelect" style="width:auto">
+          <option value="studionet">GenLayer Studio (studionet)</option>
+          <option value="testnetBradbury">Testnet Bradbury</option>
+          <option value="testnetClarke">Testnet Clarke</option>
+        </select>
+        <span class="pill"><span class="dot" id="walletDot"></span><span id="walletStatus">Not connected</span></span>
+        <button id="connectBtn">Connect Wallet</button>
+      </div>
+    </header>
+
+    <div class="card">
+      <div class="form-grid" style="align-items:end">
+        <div class="field" style="grid-column: span 2;">
+          <label>Deployed SLAEscrow Contract Address</label>
+          <input id="contractAddress" value="0x61D51C942aba7F591326A1a4FffA8CE731A1f5F3" />
+        </div>
+        <div class="field">
+          <button class="secondary" id="refreshStatsBtn" style="width:100%">Refresh Contract Stats</button>
+        </div>
+        <div class="field">
+          <a id="explorerLink" href="https://explorer-studio.genlayer.com/address/0x61D51C942aba7F591326A1a4FffA8CE731A1f5F3" target="_blank" rel="noopener">
+            <button class="secondary" type="button" style="width:100%">View on Explorer ↗</button>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-stats">
+      <div class="stat-card"><div class="stat-label">Total Agreements</div><div class="stat-val" id="statAgreements">—</div></div>
+      <div class="stat-card"><div class="stat-label">Total SLA Checks</div><div class="stat-val" id="statChecks">—</div></div>
+      <div class="stat-card"><div class="stat-label">Active Disputes</div><div class="stat-val" id="statDisputes">—</div></div>
+      <div class="stat-card"><div class="stat-label">Your Claimable (wei)</div><div class="stat-val" id="statClaimable">—</div></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="inspect">1. Inspect State (Read)</button>
+      <button class="tab" data-tab="create">2. Create Agreement</button>
+      <button class="tab" data-tab="verify">3. Run SLA Check</button>
+      <button class="tab" data-tab="dispute">4. Disputes &amp; Settlement</button>
+    </div>
+
+    <!-- TAB 1: INSPECT -->
+    <section class="card tab-panel" id="panel-inspect">
+      <h2>Inspect Agreement, Check Round &amp; Dispute</h2>
+      <div class="form-grid">
+        <div class="field">
+          <label>Agreement ID (slug)</label>
+          <input id="inspectAgreementId" placeholder="e.g. demo-api-sla-1" />
+        </div>
+        <div class="field">
+          <label>Check Round Index (integer)</label>
+          <input id="inspectRound" type="number" value="0" min="0" />
+        </div>
+        <div class="field">
+          <label>Account Address (for claimable balance)</label>
+          <input id="inspectAccount" placeholder="0x..." />
+        </div>
+      </div>
+      <div class="actions">
+        <button id="btnGetAgreement">Get Agreement</button>
+        <button class="secondary" id="btnGetCheck">Get Check</button>
+        <button class="secondary" id="btnGetDispute">Get Dispute</button>
+        <button class="secondary" id="btnGetClaimable">Get Claimable</button>
+      </div>
+      <pre id="readOutput">Click a read button above to query live contract state from GenLayer...</pre>
+    </section>
+
+    <!-- TAB 2: CREATE -->
+    <section class="card tab-panel hidden" id="panel-create">
+      <h2>
+        <span>Create &amp; Fund SLA Agreement</span>
+        <button class="secondary" type="button" id="fillDemoBtn">Fill Demo Values</button>
+      </h2>
+      <div class="form-grid">
+        <div class="field"><label>Agreement ID (slug)</label><input id="cId" placeholder="api-uptime-demo-1" /></div>
+        <div class="field"><label>Provider Address</label><input id="cProvider" placeholder="0x..." /></div>
+        <div class="field"><label>HTTPS Endpoint URL</label><input id="cUrl" placeholder="https://api.github.com/zen" /></div>
+        <div class="field"><label>Expected Substring</label><input id="cSub" placeholder="ok" /></div>
+        <div class="field"><label>Penalty (BPS, max 10000)</label><input id="cPenalty" type="number" value="2500" /></div>
+        <div class="field"><label>Max Breaches</label><input id="cMaxBreaches" type="number" value="2" /></div>
+        <div class="field"><label>Duration (seconds)</label><input id="cDuration" type="number" value="86400" /></div>
+        <div class="field"><label>Challenge Window (seconds)</label><input id="cChallenge" type="number" value="3600" /></div>
+        <div class="field"><label>Escrow Deposit (GEN)</label><input id="cValue" type="number" step="0.001" value="0.01" /></div>
+        <div class="field full"><label>SLA Specification</label><textarea id="cSpec" rows="2" placeholder="Endpoint must return HTTP 200 with valid JSON/text within SLA terms."></textarea></div>
+      </div>
+      <div class="actions">
+        <button id="btnCreateAgreement">Create Agreement (Payable)</button>
+      </div>
+    </section>
+
+    <!-- TAB 3: VERIFY -->
+    <section class="card tab-panel hidden" id="panel-verify">
+      <h2>Run Live SLA Verification (Equivalence Principle)</h2>
+      <div class="form-grid">
+        <div class="field"><label>Agreement ID</label><input id="vId" placeholder="api-uptime-demo-1" /></div>
+        <div class="field"><label>Incident Report URL (for non-comparative check)</label><input id="vReportUrl" placeholder="https://status.example.com/incidents/123" /></div>
+      </div>
+      <div class="actions">
+        <button id="btnCheckStrict">Strict Endpoint Probe</button>
+        <button id="btnCheckComparative">Comparative SLA Check (LLM + Web)</button>
+        <button class="secondary" id="btnVerifyIncident">Verify Incident (Non-Comparative)</button>
+      </div>
+    </section>
+
+    <!-- TAB 4: DISPUTE & SETTLEMENT -->
+    <section class="card tab-panel hidden" id="panel-dispute">
+      <h2>Disputes, Settlement &amp; Withdrawals</h2>
+      <div class="form-grid">
+        <div class="field"><label>Agreement ID</label><input id="dId" placeholder="api-uptime-demo-1" /></div>
+        <div class="field"><label>Top-Up Amount (GEN, for top_up_escrow)</label><input id="dTopUp" type="number" step="0.001" value="0.01" /></div>
+        <div class="field"><label>Evidence URL (for raise_dispute)</label><input id="dEvidenceUrl" placeholder="https://..." /></div>
+        <div class="field full"><label>Dispute Claim (for raise_dispute)</label><textarea id="dClaim" rows="2" placeholder="Describe why the breach or uptime ruling is disputed..."></textarea></div>
+      </div>
+      <div class="actions">
+        <button id="btnRaiseDispute">Raise Dispute</button>
+        <button id="btnAdjudicate">Adjudicate Dispute</button>
+        <button class="secondary" id="btnFinalize">Finalize Settlement</button>
+        <button class="secondary" id="btnTopUp">Top Up Escrow</button>
+        <button class="secondary" id="btnWithdraw">Withdraw Claimable GEN</button>
+      </div>
+    </section>
+
+    <div id="txLifecycleBox" class="tx-box hidden"></div>
+  </div>
+
+  <script type="module">
+    import { createClient, isSuccessful } from 'https://esm.sh/genlayer-js';
+    import { studionet, testnetBradbury, testnetClarke } from 'https://esm.sh/genlayer-js/chains';
+
+    const CHAINS = { studionet, testnetBradbury, testnetClarke };
+    let account = null;
+    let walletClient = null;
+
+    const $ = (id) => document.getElementById(id);
+    const getChainKey = () => $('networkSelect').value;
+    const getChain = () => CHAINS[getChainKey()] || studionet;
+    const getAddress = () => $('contractAddress').value.trim();
+
+    function getReadClient() {
+      return createClient({ chain: getChain() });
+    }
+
+    function showRead(data) {
+      $('readOutput').textContent = typeof data === 'string' ? data : JSON.stringify(data, (_, v) => typeof v === 'bigint' ? v.toString() : v, 2);
+    }
+
+    function setTxStatus(html, type = 'info') {
+      const box = $('txLifecycleBox');
+      box.className = 'tx-box' + (type === 'ok' ? ' ok' : type === 'err' ? ' err' : '');
+      box.innerHTML = html;
+      box.classList.remove('hidden');
+    }
+
+    function genToWei(genStr) {
+      const num = Number(genStr || 0);
+      if (!Number.isFinite(num) || num < 0) return 0n;
+      return BigInt(Math.round(num * 1e9)) * 1000000000n;
+    }
+
+    async function refreshStats() {
+      try {
+        const client = getReadClient();
+        const stats = await client.readContract({
+          address: getAddress(),
+          functionName: 'get_stats',
+          args: []
+        });
+        $('statAgreements').textContent = stats?.total_agreements ?? stats?.agreements ?? JSON.stringify(stats);
+        $('statChecks').textContent = stats?.total_checks ?? stats?.checks ?? '0';
+        $('statDisputes').textContent = stats?.active_disputes ?? stats?.disputes ?? '0';
+        if (account) {
+          const claimable = await client.readContract({
+            address: getAddress(),
+            functionName: 'get_claimable',
+            args: [account]
+          });
+          $('statClaimable').textContent = String(claimable ?? '0');
+        }
+      } catch (err) {
+        console.warn('Stats read error:', err);
+      }
+    }
+
+    async function connectWallet() {
+      if (!window.ethereum) {
+        alert('No EVM browser wallet detected. Please install MetaMask or OKX Wallet.');
+        return;
+      }
+      const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+      account = accounts[0];
+      walletClient = createClient({ chain: getChain(), account, provider: window.ethereum });
+      await walletClient.connect(getChainKey());
+      $('walletDot').classList.add('ok');
+      $('walletStatus').textContent = account.slice(0, 6) + '...' + account.slice(-4);
+      $('inspectAccount').value = account;
+      if (!$('cProvider').value) $('cProvider').value = account;
+      await refreshStats();
+    }
+
+    async function executeWrite(functionName, args, value = 0n) {
+      if (!walletClient || !account) {
+        await connectWallet();
+      }
+      const address = getAddress();
+      const params = { address, functionName, args, ...(value > 0n ? { value } : {}) };
+      setTxStatus(`<strong>1/3 Estimating fees &amp; awaiting wallet signature</strong> for <code>${functionName}</code>...`);
+      try {
+        let fees;
+        try {
+          const est = await walletClient.estimateTransactionFeesForWrite(params);
+          if (est && est.feeValue !== undefined) {
+            fees = { distribution: est.distribution, feeValue: est.feeValue };
+          }
+        } catch (_) {}
+        const txHash = await walletClient.writeContract(fees ? { ...params, fees } : params);
+        const explorerTx = `https://explorer-studio.genlayer.com/transactions/${txHash}`;
+        setTxStatus(`<strong>2/3 Submitted!</strong> Tx: <a href="${explorerTx}" target="_blank" rel="noopener">${txHash}</a><br/>Waiting for consensus decision...`);
+
+        const readClient = getReadClient();
+        const decided = await readClient.waitForDecision({ hash: txHash });
+        setTxStatus(`<strong>3/3 Decision materialized (${decided.statusName || 'DECIDED'}).</strong> Waiting for finalization... <a href="${explorerTx}" target="_blank" rel="noopener">View Tx ↗</a>`);
+
+        const finalReceipt = await readClient.waitForFinalization({ hash: txHash });
+        const ok = isSuccessful(finalReceipt);
+        setTxStatus(
+          `<strong>${ok ? 'Finalized &amp; Succeeded' : 'Finalized with Error'}:</strong> ${finalReceipt.txExecutionResultName || finalReceipt.statusName} — <a href="${explorerTx}" target="_blank" rel="noopener">${txHash}</a>`,
+          ok ? 'ok' : 'err'
+        );
+        await refreshStats();
+      } catch (err) {
+        setTxStatus(`<strong>Transaction failed:</strong> ${err?.message || err}`, 'err');
+      }
+    }
+
+    // Tabs
+    document.querySelectorAll('.tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        btn.classList.add('active');
+        $('panel-' + btn.dataset.tab).classList.remove('hidden');
+      });
+    });
+
+    $('connectBtn').addEventListener('click', connectWallet);
+    $('refreshStatsBtn').addEventListener('click', refreshStats);
+    $('contractAddress').addEventListener('input', () => {
+      $('explorerLink').href = `https://explorer-studio.genlayer.com/address/${getAddress()}`;
+    });
+
+    // Read buttons
+    $('btnGetAgreement').addEventListener('click', async () => {
+      try {
+        showRead(await getReadClient().readContract({ address: getAddress(), functionName: 'get_agreement', args: [$('inspectAgreementId').value.trim()] }));
+      } catch (e) { showRead('Error: ' + (e?.message || e)); }
+    });
+    $('btnGetCheck').addEventListener('click', async () => {
+      try {
+        showRead(await getReadClient().readContract({ address: getAddress(), functionName: 'get_check', args: [$('inspectAgreementId').value.trim(), Number($('inspectRound').value || 0)] }));
+      } catch (e) { showRead('Error: ' + (e?.message || e)); }
+    });
+    $('btnGetDispute').addEventListener('click', async () => {
+      try {
+        showRead(await getReadClient().readContract({ address: getAddress(), functionName: 'get_dispute', args: [$('inspectAgreementId').value.trim()] }));
+      } catch (e) { showRead('Error: ' + (e?.message || e)); }
+    });
+    $('btnGetClaimable').addEventListener('click', async () => {
+      try {
+        showRead(await getReadClient().readContract({ address: getAddress(), functionName: 'get_claimable', args: [$('inspectAccount').value.trim() || account] }));
+      } catch (e) { showRead('Error: ' + (e?.message || e)); }
+    });
+
+    // Demo fill
+    $('fillDemoBtn').addEventListener('click', () => {
+      const slug = 'demo-sla-' + Math.floor(Date.now() / 1000).toString().slice(-4);
+      $('cId').value = slug;
+      $('cProvider').value = account || '0x284db73eca6eef14a8a425fef296e4af5e7e9052';
+      $('cUrl').value = 'https://vapi-time-api.riteshks2310.workers.dev/time';
+      $('cSub').value = 'utc';
+      $('cPenalty').value = '2500';
+      $('cMaxBreaches').value = '2';
+      $('cDuration').value = '86400';
+      $('cChallenge').value = '3600';
+      $('cValue').value = '0.01';
+      $('cSpec').value = 'Endpoint must return HTTP 200 JSON containing current UTC timestamp.';
+    });
+
+    // Write buttons
+    $('btnCreateAgreement').addEventListener('click', () => executeWrite('create_agreement', [
+      $('cId').value.trim(),
+      $('cProvider').value.trim(),
+      $('cUrl').value.trim(),
+      $('cSpec').value.trim(),
+      $('cSub').value.trim(),
+      Number($('cPenalty').value),
+      Number($('cMaxBreaches').value),
+      Number($('cDuration').value),
+      Number($('cChallenge').value),
+    ], genToWei($('cValue').value)));
+
+    $('btnCheckStrict').addEventListener('click', () => executeWrite('check_endpoint_strict', [$('vId').value.trim()]));
+    $('btnCheckComparative').addEventListener('click', () => executeWrite('check_sla_comparative', [$('vId').value.trim()]));
+    $('btnVerifyIncident').addEventListener('click', () => executeWrite('verify_incident_non_comparative', [$('vId').value.trim(), $('vReportUrl').value.trim()]));
+    $('btnRaiseDispute').addEventListener('click', () => executeWrite('raise_dispute', [$('dId').value.trim(), $('dClaim').value.trim(), $('dEvidenceUrl').value.trim()]));
+    $('btnAdjudicate').addEventListener('click', () => executeWrite('adjudicate_dispute', [$('dId').value.trim()]));
+    $('btnFinalize').addEventListener('click', () => executeWrite('finalize_settlement', [$('dId').value.trim()]));
+    $('btnTopUp').addEventListener('click', () => executeWrite('top_up_escrow', [$('dId').value.trim()], genToWei($('dTopUp').value)));
+    $('btnWithdraw').addEventListener('click', () => executeWrite('withdraw', []));
+
+    refreshStats();
+  </script>
+</body>
+</html>
